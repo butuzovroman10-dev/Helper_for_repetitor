@@ -1,0 +1,17 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg2-binary
+alembic
+celery
+redis
+google-auth
+google-api-python-client
+python-jose[cryptography]
+python-dateutil
+cryptography
+pydantic
+python-dotenv
+email-validator
+google-auth-oauthlib
+bcrypt

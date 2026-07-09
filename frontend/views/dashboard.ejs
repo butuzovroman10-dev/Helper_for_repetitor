@@ -1,0 +1,55 @@
+<div class="dashboard">
+  <div class="quick-actions">
+    <button class="btn" onclick="location.href='/students/new'">Добавить ученика</button>
+    <button class="btn" id="massActionBtn" disabled>Массовое действие</button>
+  </div>
+  <div class="stats-summary">
+    <div class="stat-card">Проведено: <span id="conducted">0</span></div>
+    <div class="stat-card">Пропуски: <span id="missed">0</span></div>
+    <div class="stat-card">Отмены: <span id="cancelled">0</span></div>
+  </div>
+
+  <!-- Таблица расписания -->
+  <div class="schedule-table-wrapper">
+    <table class="schedule-table" id="scheduleTable">
+      <thead>
+        <tr>
+          <th class="time-header">Время</th>
+          <% dates.forEach(date => { %>
+            <th class="day-header" data-date="<%= date %>">
+              <%= new Date(date).toLocaleDateString('ru', { weekday: 'short', day: 'numeric', month: 'short' }) %>
+            </th>
+          <% }) %>
+        </tr>
+      </thead>
+      <tbody>
+        <% // Генерируем строки по времени, например, с 8:00 до 20:00 каждый час %>
+        <% for (let hour = 8; hour < 20; hour++) { %>
+          <tr>
+            <td class="time-cell"><%= String(hour).padStart(2, '0') %>:00</td>
+            <% dates.forEach(date => { %>
+              <td class="day-cell" data-date="<%= date %>" data-time="<%= String(hour).padStart(2, '0') %>:00"></td>
+            <% }) %>
+          </tr>
+          <tr>
+            <td class="time-cell"><%= String(hour).padStart(2, '0') %>:30</td>
+            <% dates.forEach(date => { %>
+              <td class="day-cell" data-date="<%= date %>" data-time="<%= String(hour).padStart(2, '0') %>:30"></td>
+            <% }) %>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Модальное окно для массового действия -->
+  <div id="massModal" class="modal">
+    <div class="modal-content">
+      <span class="close">&times;</span>
+      <h3>Применить действие к выбранным занятиям</h3>
+      <button class="btn mass-action" data-status="conducted">Проведено</button>
+      <button class="btn mass-action" data-status="homework">ДЗ</button>
+      <button class="btn mass-action" data-status="completed">Выполнено</button>
+    </div>
+  </div>
+</div>

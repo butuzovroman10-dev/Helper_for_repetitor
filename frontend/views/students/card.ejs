@@ -1,0 +1,16 @@
+<div class="student-card" data-id="<%= id %>">
+  <div class="card-header">
+    <h2 id="studentName"></h2>
+    <button class="btn" onclick="location.href='/students/<%= id %>/edit'">Редактировать</button>
+  </div>
+  <div class="card-details">
+    <p>Предметы: <span id="subjects"></span></p>
+    <p>Родитель: <span id="parentName"></span></p>
+    <p>Телефон: <span id="phone"></span></p>
+    <p>Telegram: <span id="tg"></span></p>
+  </div>
+  <h3>История занятий</h3>
+  <table class="lessons-history"><thead><tr><th>Дата</th><th>Статус</th></tr></thead><tbody></tbody></table>
+  <h3>Недельный план</h3>
+  <div id="weekly-plan"></div>
+</div>

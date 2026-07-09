@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title><%= typeof title !== 'undefined' ? title : 'TutorCRM' %></title>
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/toast.css">
+  <%- typeof additionalStyles !== 'undefined' ? additionalStyles : '' %>
+</head>
+<body class="<%= typeof theme !== 'undefined' && theme === 'dark' ? 'dark' : '' %>">
+  <nav class="sidebar">
+    <div class="logo"><img src="/images/logo.svg" alt="TutorCRM"></div>
+    <ul>
+      <li><a href="/dashboard">Панель</a></li>
+      <li><a href="/students">Ученики</a></li>
+      <li><a href="/lessons">Календарь</a></li>
+      <li><a href="/settings">Настройки</a></li>
+    </ul>
+    <div class="user-badge">
+      <% if (typeof req !== 'undefined' && req.user) { %>
+        <span><%= req.user.name %></span>
+        <span><%= req.user.email %></span>
+      <% } else { %>
+        <a href="/auth/login">Войти</a>
+      <% } %>
+    </div>
+  </nav>
+  <main class="content">
+    <div id="toast-container"></div>
+    <%- body %>
+  </main>
+  
+  <!-- Глобальные скрипты -->
+  <script src="/js/api.js"></script>
+  <script src="/js/toast.js"></script>
+  <%- typeof additionalScripts !== 'undefined' ? additionalScripts : '' %>
+</body>
+</html>

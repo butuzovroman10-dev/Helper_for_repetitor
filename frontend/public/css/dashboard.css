@@ -1,0 +1,98 @@
+/* быстрые действия и статистика */
+.quick-actions {
+  margin-bottom: 1rem;
+}
+.stats-summary {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.stat-card {
+  background: var(--card-bg);
+  padding: 10px 15px;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  font-weight: bold;
+}
+
+/* Таблица расписания */
+.schedule-table-wrapper {
+  overflow-x: auto;
+}
+.schedule-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--card-bg);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+.schedule-table th, .schedule-table td {
+  border: 1px solid var(--border);
+  padding: 4px;
+  min-width: 100px;
+  height: 40px;
+  text-align: center;
+}
+.time-header {
+  width: 60px;
+}
+.time-cell {
+  font-size: 0.8rem;
+  color: var(--text);
+  background: var(--sidebar-bg);
+  color: white;
+}
+.day-cell {
+  position: relative;
+  vertical-align: top;
+  cursor: default;
+}
+
+/* Карточка занятия внутри ячейки */
+.lesson-card {
+  background: var(--card-bg);
+  border-radius: 4px;
+  padding: 4px;
+  font-size: 0.75rem;
+  margin: 2px 0;
+  border-left: 4px solid transparent;
+  cursor: pointer;
+  position: relative;
+}
+.lesson-card.selected {
+  outline: 2px solid var(--primary);
+}
+
+/* Цветовые статусы */
+.status-scheduled { border-left-color: #bdc3c7; }
+.status-conducted { border-left-color: #f1c40f; }
+.status-homework_done { border-left-color: #2ecc71; }
+.status-missed_teacher { border-left-color: #e74c3c; }
+.status-conducted_no_hw { border-left-color: #e67e22; }
+.status-cancelled_student { border-left-color: #2c3e50; }
+
+.lesson-actions {
+  display: flex;
+  gap: 2px;
+  margin-top: 2px;
+}
+.action-btn {
+  border: none;
+  background: rgba(0,0,0,0.05);
+  padding: 1px 3px;
+  font-size: 0.7rem;
+  cursor: pointer;
+  border-radius: 3px;
+}
+.action-btn:hover {
+  background: rgba(0,0,0,0.15);
+}
+
+/* Выделение мышью */
+.selection-box {
+  position: absolute;
+  border: 1px dashed var(--primary);
+  background: rgba(52,152,219,0.1);
+  pointer-events: none;
+  z-index: 1000;
+}

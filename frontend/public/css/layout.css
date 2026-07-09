@@ -1,0 +1,11 @@
+.sidebar {
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+  width: 220px;
+  background: var(--sidebar-bg);
+  color: white;
+  padding: 20px;
+}
+.sidebar ul { list-style: none; padding: 0; }
+.sidebar a { color: white; text-decoration: none; }
+.content { margin-left: 240px; padding: 20px; }

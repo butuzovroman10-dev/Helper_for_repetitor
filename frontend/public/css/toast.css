@@ -1,0 +1,15 @@
+#toast-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 9999;
+}
+.toast {
+  padding: 10px 20px;
+  margin-bottom: 10px;
+  color: white;
+  border-radius: 4px;
+}
+.toast.info { background: var(--primary); }
+.toast.success { background: #2ecc71; }
+.toast.error { background: #e74c3c; }
