@@ -1,0 +1,29 @@
+# Render Blueprint: один web-сервис — FastAPI раздаёт API и собранный React-фронт.
+# Подключение: Render Dashboard → New → Blueprint → указать этот репозиторий.
+# Секреты (sync: false) Render попросит ввести вручную — взять из backend/.env.
+services:
+  - type: web
+    name: tutorcrm
+    runtime: docker
+    plan: free
+    healthCheckPath: /docs
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL        # строка Supabase pooler из backend/.env
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: ENCRYPTION_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: CELERY_EAGER
+        value: "1"
+      - key: TIMEZONE
+        value: Europe/Moscow
+      - key: PUBLIC_BASE_URL     # после деплоя: https://tutorcrm.onrender.com (+ redeploy)
+        sync: false
+      - key: BACKEND_PUBLIC_URL  # то же значение, что PUBLIC_BASE_URL
+        sync: false
+      - key: ALLOWED_ORIGINS     # то же значение
+        sync: false
