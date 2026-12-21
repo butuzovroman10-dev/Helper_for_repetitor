@@ -1,0 +1,11 @@
+.git
+**/__pycache__
+**/*.pyc
+backend/.env
+backend/alembic/versions/__pycache__
+frontend-react/node_modules
+frontend-react/dist
+_critique.pdf
+calendar-preview.png
+*.md
+!README.md
