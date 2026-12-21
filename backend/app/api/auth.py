@@ -20,7 +20,7 @@ def _set_auth_cookie(response: Response, token: str):
         secure=False,  # включить True при HTTPS в проде
     )
 from app.services.google_auth import save_google_tokens
-from app.config import GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, PUBLIC_BASE_URL
+from app.config import GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, PUBLIC_BASE_URL, BACKEND_PUBLIC_URL
 
 router = APIRouter()
 
@@ -77,7 +77,7 @@ def google_auth_url():
             "openid", "email", "profile"
         ]
     )
-    flow.redirect_uri = "http://localhost:8000/auth/google/callback"
+    flow.redirect_uri = f"{BACKEND_PUBLIC_URL}/auth/google/callback"
     authorization_url, state = flow.authorization_url(prompt="consent")
     return {"url": authorization_url}
 
@@ -112,7 +112,7 @@ def google_callback(code: str, db: Session = Depends(get_db)):
                 "https://www.googleapis.com/auth/userinfo.email",
                 "https://www.googleapis.com/auth/userinfo.profile",
             ],
-            redirect_uri="http://localhost:8000/auth/google/callback"  # должен совпадать с зарегистрированным в Google Cloud Console
+            redirect_uri=f"{BACKEND_PUBLIC_URL}/auth/google/callback"  # должен совпадать с зарегистрированным в Google Cloud Console
         )
         flow.fetch_token(code=code)
         credentials = flow.credentials
