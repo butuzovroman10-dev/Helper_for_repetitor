@@ -18,4 +18,15 @@ class User(Base):
     sheet_id = Column(String, nullable=True)
     notify_enabled = Column(Boolean, default=False)
     notify_minutes = Column(Integer, default=30)
+    telegram_chat_id = Column(String, nullable=True)    # чат преподавателя для уведомлений
+    telegram_link_code = Column(String, nullable=True)  # разовый код привязки Telegram
+    # Правила переноса занятий учеником (критика: защита от хаоса)
+    reschedule_min_notice_hours = Column(Integer, default=24)   # не позднее чем за N часов до урока
+    reschedule_max_per_month = Column(Integer, default=4)       # лимит бесплатных переносов в месяц
+    # Напоминание родителю о занятии за N часов (0 = выключено)
+    parent_notify_hours = Column(Integer, default=24)
     created_at = Column(DateTime, server_default="now()")
+
+    @property
+    def telegram_connected(self) -> bool:
+        return bool(self.telegram_chat_id)

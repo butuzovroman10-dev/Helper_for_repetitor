@@ -1,5 +1,5 @@
 import json
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Response
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 from google_auth_oauthlib.flow import Flow
@@ -8,15 +8,25 @@ from googleapiclient.discovery import build
 from app.database import get_db
 from app.models.user import User
 from app.schemas.user import UserCreate, UserLogin
-from app.utils.security import hash_password, verify_password, create_access_token
+from app.utils.security import hash_password, verify_password, create_access_token, COOKIE_NAME
+
+# httpOnly-cookie на 7 дней — токен недоступен JS (защита от XSS-угона)
+def _set_auth_cookie(response: Response, token: str):
+    response.set_cookie(
+        COOKIE_NAME, token,
+        max_age=7 * 24 * 3600,
+        httponly=True,
+        samesite="lax",
+        secure=False,  # включить True при HTTPS в проде
+    )
 from app.services.google_auth import save_google_tokens
-from app.config import GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
+from app.config import GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, PUBLIC_BASE_URL
 
 router = APIRouter()
 
 # Регистрация локального пользователя
 @router.post("/register")
-def register(data: UserCreate, db: Session = Depends(get_db)):
+def register(data: UserCreate, response: Response, db: Session = Depends(get_db)):
     if db.query(User).filter(User.email == data.email).first():
         raise HTTPException(400, "Email already registered")
     user = User(
@@ -30,16 +40,24 @@ def register(data: UserCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(user)
     token = create_access_token(str(user.id))
+    _set_auth_cookie(response, token)
     return {"access_token": token}
 
 # Вход локального пользователя
 @router.post("/login")
-def login(data: UserLogin, db: Session = Depends(get_db)):
+def login(data: UserLogin, response: Response, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == data.email).first()
     if not user or not user.password_hash or not verify_password(data.password, user.password_hash):
         raise HTTPException(401, "Invalid credentials")
     token = create_access_token(str(user.id))
+    _set_auth_cookie(response, token)
     return {"access_token": token}
+
+# Выход — снимаем httpOnly-cookie
+@router.post("/logout")
+def logout(response: Response):
+    response.delete_cookie(COOKIE_NAME)
+    return {"status": "ok"}
 
 # Google OAuth
 @router.get("/google/url")
@@ -144,7 +162,8 @@ def google_callback(code: str, db: Session = Depends(get_db)):
     token = create_access_token(str(user.id))
 
     # 6. Перенаправляем на фронтенд
-    # ВАЖНО: замените на реальный URL вашего фронтенда, если он отличается
-    frontend_url = "http://localhost:3000/auth/google/callback"
+    frontend_url = f"{PUBLIC_BASE_URL}/auth/google/callback"
     redirect_url = f"{frontend_url}?token={token}"
-    return RedirectResponse(url=redirect_url)
+    redirect = RedirectResponse(url=redirect_url)
+    _set_auth_cookie(redirect, token)
+    return redirect

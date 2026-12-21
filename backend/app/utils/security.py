@@ -2,7 +2,7 @@
 import bcrypt
 from datetime import datetime, timedelta
 from jose import jwt, JWTError
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from app.config import JWT_SECRET, JWT_ALGORITHM
 from app.database import SessionLocal
@@ -26,10 +26,16 @@ def decode_access_token(token: str):
     return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
 
 # --- Зависимости FastAPI ---
-bearer_scheme = HTTPBearer()
+bearer_scheme = HTTPBearer(auto_error=False)
 
-def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)):
-    token = credentials.credentials
+COOKIE_NAME = "tutor_token"
+
+def get_current_user(request: Request,
+                     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)):
+    # Приоритет — заголовок Authorization; иначе httpOnly-cookie («печенька»)
+    token = credentials.credentials if credentials else request.cookies.get(COOKIE_NAME)
+    if not token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
     try:
         payload = decode_access_token(token)
         user_id = payload.get("sub")

@@ -1,5 +1,6 @@
-from pydantic import BaseModel, validator
+from pydantic import BaseModel, ConfigDict
 from typing import Optional, List
+from uuid import UUID
 from datetime import datetime
 from app.models.lesson import LessonStatus, HomeworkStatus
 
@@ -12,22 +13,28 @@ class LessonCreate(BaseModel):
     recurrence_count: Optional[int] = 10   # количество повторений
 
 class LessonOut(BaseModel):
-    id: str
-    student_id: str
-    user_id: str
-    scheduled_time: str
+    id: UUID
+    student_id: UUID
+    user_id: UUID
+    scheduled_time: datetime
     duration_minutes: int
     status: str
     homework_status: str
+    paid: bool = False
     recurrence_index: Optional[int]
     recurrence_total: Optional[int]
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 class LessonStatusUpdate(BaseModel):
     action: str  # "conducted", "homework", "completed", "miss_teacher", "cancel_student", "cancel_teacher"
 
+class LessonUpdate(BaseModel):
+    """Перенос/изменение блока (из календаря)."""
+    scheduled_time: Optional[datetime] = None
+    duration_minutes: Optional[int] = None
+    paid: Optional[bool] = None
+
 class BulkLessonUpdate(BaseModel):
-    lesson_ids: List[str]
+    lesson_ids: List[UUID]
     action: str  # "conducted", "homework", "completed"

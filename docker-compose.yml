@@ -34,6 +34,8 @@ services:
     environment:
       - DATABASE_URL=postgresql://tutor:tutor@db:5432/tutor_db
       - REDIS_URL=redis://redis:6379/0
+      - PUBLIC_BASE_URL=http://localhost:5173
+      - ALLOWED_ORIGINS=http://localhost:5173
     depends_on:
       - db
       - redis
@@ -52,16 +54,24 @@ services:
       - db
       - redis
 
-  frontend:
-    build: ./frontend
+  beat:
+    build: ./backend
+    command: celery -A app.tasks.celery_app beat --loglevel=info
     env_file:
-      - ./frontend/.env
+      - ./backend/.env
     environment:
-      - BACKEND_URL=http://backend:8000
-    ports:
-      - "3000:3000"
+      - DATABASE_URL=postgresql://tutor:tutor@db:5432/tutor_db
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      - db
+      - redis
+
+  frontend:
+    build: ./frontend-react
     depends_on:
       - backend
+    ports:
+      - "5173:80"
 
 volumes:
   pgdata:

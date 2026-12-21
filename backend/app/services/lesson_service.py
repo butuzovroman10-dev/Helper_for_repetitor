@@ -4,6 +4,7 @@ from app.models.lesson import Lesson, LessonStatus, HomeworkStatus
 from app.models.student import Student
 from app.schemas.lesson import LessonCreate
 from app.tasks.google_tasks import sync_lesson_to_google
+from app.tasks.dispatch import safe_delay
 from datetime import timedelta
 from dateutil.rrule import rrulestr
 
@@ -31,7 +32,8 @@ def create_lesson(user_id: str, data: LessonCreate, db: Session):
             lessons.append(lesson)
         db.commit()
         for l in lessons:
-            sync_lesson_to_google.delay(str(user_id), str(l.id))
+            db.refresh(l)
+            safe_delay(sync_lesson_to_google, str(user_id), str(l.id))
         return lessons
     else:
         lesson = Lesson(
@@ -43,7 +45,7 @@ def create_lesson(user_id: str, data: LessonCreate, db: Session):
         db.add(lesson)
         db.commit()
         db.refresh(lesson)
-        sync_lesson_to_google.delay(user_id, str(lesson.id))
+        safe_delay(sync_lesson_to_google, user_id, str(lesson.id))
         return [lesson]
 
 def update_lesson_status(lesson: Lesson, action: str, db: Session):
@@ -69,4 +71,4 @@ def update_lesson_status(lesson: Lesson, action: str, db: Session):
     # Синхронизация с Google, если урок проведён или отменён
     if lesson.status in (LessonStatus.conducted, LessonStatus.missed_teacher,
                          LessonStatus.cancelled_student, LessonStatus.cancelled_teacher):
-        sync_lesson_to_google.delay(str(lesson.user_id), str(lesson.id))
+        safe_delay(sync_lesson_to_google, str(lesson.user_id), str(lesson.id))
