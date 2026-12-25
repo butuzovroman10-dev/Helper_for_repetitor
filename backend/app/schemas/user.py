@@ -8,6 +8,7 @@ class UserCreate(BaseModel):
     first_name: str
     last_name: str
     is_organizer: bool = False
+    consent: bool = False  # согласие на обработку ПДн (152-ФЗ, ст. 9)
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -19,6 +20,8 @@ class UserOut(BaseModel):
     first_name: str
     last_name: str
     is_organizer: bool
+    organizer_id: Optional[UUID] = None
+    is_admin: bool = False
     notify_enabled: bool
     notify_minutes: int
     sheet_id: Optional[str] = None

@@ -84,7 +84,10 @@ export default function Lessons() {
           </>
         )}
         {l.status === 'conducted' && !l.paid && (
-          <button className="btn btn-sm btn-pay" onClick={() => markPaid(l)}>Оплачено</button>
+          <>
+            <button className="btn btn-sm btn-pay" onClick={() => markPaid(l)}>Оплачено</button>
+            <button className="btn btn-sm" onClick={() => requestPayment(l)}>💳 Ссылка на оплату</button>
+          </>
         )}
       </>
     );
@@ -94,6 +97,16 @@ export default function Lessons() {
     try {
       await api.patch(`/api/lessons/${l.id}`, { paid: true });
       await load();
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+
+  const requestPayment = async (l) => {
+    try {
+      const p = await api.post(`/api/payments/?student_id=${l.student_id}&lesson_id=${l.id}`);
+      await navigator.clipboard.writeText(p.url).catch(() => {});
+      window.prompt(`Ссылка на оплату ${p.amount} ₽ (скопирована в буфер обмена) — отправьте родителю:`, p.url);
     } catch (e) {
       setError(e.message);
     }

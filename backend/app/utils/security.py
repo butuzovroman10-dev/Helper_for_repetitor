@@ -48,9 +48,16 @@ def get_current_user(request: Request,
     db.close()
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
+    if user.is_blocked:
+        raise HTTPException(status_code=403, detail="Аккаунт заблокирован")
     return user
 
 def require_organizer(user: User = Depends(get_current_user)):
     if not user.is_organizer:
         raise HTTPException(status_code=403, detail="Forbidden")
+    return user
+
+def require_admin(user: User = Depends(get_current_user)):
+    if not user.is_admin:
+        raise HTTPException(status_code=403, detail="Требуются права администратора")
     return user

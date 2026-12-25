@@ -11,6 +11,7 @@ export default function StudentForm() {
   });
   const [error, setError] = useState('');
   const [hint, setHint] = useState('');
+  const [consent, setConsent] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -79,6 +80,13 @@ export default function StudentForm() {
         <label>Телефон<input value={form.phone} onChange={set('phone')} /></label>
         <label>Telegram ученика<input value={form.tg_account} onChange={set('tg_account')} /></label>
         <label className="span-2">Заметки<textarea rows={3} value={form.notes} onChange={set('notes')} /></label>
+        <label className="span-2" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
+          <input type="checkbox" style={{ width: 'auto', marginTop: 3 }} required
+                 checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+          <span>Родитель (законный представитель) ученика уведомлён и дал согласие на обработку
+            персональных данных ученика и своих данных (имя, телефон, Telegram) — 152-ФЗ, ст. 9.
+            Для несовершеннолетнего согласие даёт законный представитель.</span>
+        </label>
         <div className="span-2">
           <button className="btn btn-primary" type="submit">Сохранить</button>
           <button className="btn" type="button" onClick={() => navigate(-1)}>Отмена</button>

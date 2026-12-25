@@ -14,6 +14,10 @@ import Stats from './pages/Stats.jsx';
 import Settings from './pages/Settings.jsx';
 import PublicReschedule from './pages/PublicReschedule.jsx';
 import GoogleCallback from './pages/GoogleCallback.jsx';
+import Team from './pages/Team.jsx';
+import Admin from './pages/Admin.jsx';
+import Privacy from './pages/Privacy.jsx';
+import CookieNotice from './components/CookieNotice.jsx';
 
 function RequireAuth({ children }) {
   if (!getToken()) return <Navigate to="/login" replace />;
@@ -22,11 +26,14 @@ function RequireAuth({ children }) {
 
 export default function App() {
   return (
+    <>
+    <CookieNotice />
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/auth/google/callback" element={<GoogleCallback />} />
       <Route path="/reschedule/:token" element={<PublicReschedule />} />
+      <Route path="/privacy" element={<Privacy />} />
       <Route
         element={
           <RequireAuth>
@@ -44,8 +51,11 @@ export default function App() {
         <Route path="/availability" element={<Availability />} />
         <Route path="/stats" element={<Stats />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/team" element={<Team />} />
+        <Route path="/admin" element={<Admin />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }

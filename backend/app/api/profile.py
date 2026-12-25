@@ -78,6 +78,15 @@ def parent_notify(hours: int = None, db: Session = Depends(get_db),
     db.commit()
     return {"parent_notify_hours": u.parent_notify_hours}
 
+@router.delete("/")
+def delete_account(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Удаление аккаунта и всех персональных данных (152-ФЗ: право на удаление)."""
+    from app.api.admin import delete_user_data
+    delete_user_data(db, user.id)
+    db.commit()
+    return {"status": "deleted"}
+
+
 @router.post("/digest")
 def digest_now(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     """Отправить недельную сводку (преподавателю и родителям) прямо сейчас."""

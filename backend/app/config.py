@@ -34,3 +34,8 @@ ALLOWED_ORIGINS = [o.strip() for o in os.getenv(
 ).split(",") if o.strip()]
 # Часовой пояс для событий Google Calendar
 TIMEZONE = os.getenv("TIMEZONE", "Europe/Moscow")
+# Администраторы платформы (email через запятую) — получают is_admin при старте
+ADMIN_EMAILS = [e.strip().lower() for e in os.getenv("ADMIN_EMAILS", "").split(",") if e.strip()]
+# ЮKassa (приём оплаты): shopId и секретный ключ из личного кабинета
+YOOKASSA_SHOP_ID = os.getenv("YOOKASSA_SHOP_ID", "")
+YOOKASSA_SECRET_KEY = os.getenv("YOOKASSA_SECRET_KEY", "")

@@ -1,14 +1,28 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.api import auth, profile, students, lessons, organizer, availability, schedule, public, stats, miniapp
-from app.database import engine, Base, ensure_schema
-from app.config import ALLOWED_ORIGINS
+from app.api import auth, profile, students, lessons, organizer, availability, schedule, public, stats, miniapp, admin, payments
+from app.database import engine, Base, ensure_schema, SessionLocal
+from app.config import ALLOWED_ORIGINS, ADMIN_EMAILS
 from app import models  # noqa: F401 — регистрация всех моделей в metadata
 
 Base.metadata.create_all(bind=engine)
 ensure_schema()
 
+# Назначаем администраторов по списку ADMIN_EMAILS
+if ADMIN_EMAILS:
+    from app.models.user import User
+    with SessionLocal() as _db:
+        for u in _db.query(User).all():
+            if u.email and u.email.lower() in ADMIN_EMAILS and not u.is_admin:
+                u.is_admin = True
+        _db.commit()
+
 app = FastAPI(title="TutorCRM API")
+
+# Прикладной файрвол: rate limiting, автобан, security-заголовки
+from app.utils.firewall import firewall_middleware
+app.middleware("http")(firewall_middleware)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
@@ -27,6 +41,8 @@ app.include_router(schedule.router, prefix="/api/schedule", tags=["schedule"])
 app.include_router(public.router, prefix="/api/public", tags=["public"])
 app.include_router(stats.router, prefix="/api/stats", tags=["stats"])
 app.include_router(miniapp.router, tags=["miniapp"])
+app.include_router(admin.router, prefix="/api/admin", tags=["admin"])
+app.include_router(payments.router, prefix="/api/payments", tags=["payments"])
 
 # Фоновый приём сообщений Telegram-бота (long polling) в этом же процессе
 from app.services.telegram_poller import start_poller

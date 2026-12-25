@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { api } from '../api.js';
+import { api, logout as apiLogout } from '../api.js';
 
 export default function Settings() {
   const [profile, setProfile] = useState(null);
@@ -165,6 +165,21 @@ export default function Settings() {
             </div>
           </>
         )}
+      </div>
+
+      <div className="card">
+        <h2>Данные и аккаунт</h2>
+        <p className="muted">По 152-ФЗ вы можете удалить аккаунт и все персональные данные
+          (ученики, занятия, окна) без возможности восстановления.
+          См. также <a href="/privacy">политику обработки данных</a>.</p>
+        <button className="btn btn-ghost" style={{ color: '#b3402a' }} onClick={async () => {
+          if (!window.confirm('Удалить аккаунт и ВСЕ данные безвозвратно?')) return;
+          try {
+            await api.delete('/api/profile/');
+            await apiLogout();
+            window.location.href = '/login';
+          } catch (e) { setError(e.message); }
+        }}>🗑 Удалить аккаунт и все данные</button>
       </div>
     </div>
   );

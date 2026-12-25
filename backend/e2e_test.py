@@ -25,7 +25,7 @@ ok = lambda name, cond: print(("PASS" if cond else "FAIL"), name)
 # 1. Регистрация
 s, r = req("POST", "/auth/register", {
     "email": EMAIL, "password": "secret123",
-    "first_name": "Тест", "last_name": "Тьютор"})
+    "first_name": "Тест", "last_name": "Тьютор", "consent": True})
 ok("register", s == 200 and "access_token" in r)
 token = r.get("access_token")
 
@@ -105,7 +105,7 @@ ok("auth required", s == 401)
 # 14. Независимость данных: другой пользователь не видит ученика
 s, r2 = req("POST", "/auth/register", {
     "email": f"other{int(time.time())}@example.com", "password": "secret123",
-    "first_name": "Другой", "last_name": "Пользователь"})
+    "first_name": "Другой", "last_name": "Пользователь", "consent": True})
 token2 = r2.get("access_token")
 s, r = req("GET", f"/api/students/{sid}", token=token2)
 ok("foreign student hidden", s == 404)
@@ -208,5 +208,58 @@ ok("money in stats", s == 200 and row and row["price"] == 1500
 # 28. Недельная сводка (отправка не падает без привязанного чата)
 s, r = req("POST", "/api/profile/digest", token=token)
 ok("digest endpoint", s == 200 and r["status"] == "ok")
+
+# 29. Регистрация без согласия на обработку ПДн отклоняется
+s, _ = req("POST", "/auth/register", {
+    "email": f"noconsent{int(time.time())}@example.com", "password": "secret123",
+    "first_name": "Без", "last_name": "Согласия"})
+ok("register without consent rejected", s == 400)
+
+# 30. Мультипреподаватель: организатор, приглашение, статистика штата
+s, r3 = req("POST", "/auth/register", {
+    "email": f"org{int(time.time())}@example.com", "password": "secret123",
+    "first_name": "Ольга", "last_name": "Директор", "is_organizer": True, "consent": True})
+org_token = r3.get("access_token")
+s, r = req("POST", "/api/organizer/invite-code", token=org_token)
+ok("org invite code", s == 200 and r["invite_code"].startswith("ORG-"))
+invite = r["invite_code"]
+s, r = req("POST", f"/api/organizer/join?code={invite}", token=token)
+ok("teacher joined org", s == 200 and r["status"] == "ok")
+s, r = req("GET", "/api/organizer/teachers", token=org_token)
+row = next((t for t in r["teachers"] if t["email"] == EMAIL), None)
+ok("org staff stats", s == 200 and row and row["students"] >= 2
+   and row["earned"] >= 1500 and r["totals"]["students"] >= 2)
+s, r = req("GET", f"/api/organizer/teachers/{row['teacher_id']}", token=org_token)
+ok("org teacher detail", s == 200 and len(r["per_student"]) >= 2)
+s, r = req("GET", "/api/organizer/teachers", token=token2)
+ok("non-organizer forbidden", s == 403)
+
+# 31. Приглашение с неверным кодом отклоняется
+s, _ = req("POST", "/api/organizer/join?code=ORG-WRONG", token=token2)
+ok("wrong invite rejected", s == 404)
+
+# 32. Админ-панель: обычному пользователю запрещено
+s, _ = req("GET", "/api/admin/overview", token=token)
+ok("admin forbidden for user", s == 403)
+
+# 33. ЮKassa: без ключей — понятная 503
+s, _ = req("POST", f"/api/payments/?student_id={sid}", token=token)
+ok("yookassa not configured", s == 503)
+
+# 34. Файрвол: security-заголовки на ответах
+import urllib.request as _u
+with _u.urlopen(BASE + "/api/public/students/" + pub_token) as resp:
+    ok("security headers", resp.headers.get("X-Content-Type-Options") == "nosniff"
+       and resp.headers.get("X-Frame-Options") == "DENY")
+
+# 35. Отвязка преподавателя и самоудаление аккаунта (152-ФЗ)
+s, r = req("DELETE", f"/api/organizer/teachers/{row['teacher_id']}", token=org_token)
+ok("detach teacher", s == 200)
+s, r = req("GET", "/api/organizer/teachers", token=org_token)
+ok("staff empty after detach", s == 200 and len(r["teachers"]) == 0)
+s, r = req("DELETE", "/api/profile/", token=token2)
+ok("self delete account", s == 200)
+s, _ = req("GET", "/api/profile/", token=token2)
+ok("deleted account unauthorized", s == 401)
 
 print("DONE")

@@ -1,8 +1,14 @@
+import { useState, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { logout as apiLogout } from '../api.js';
+import { logout as apiLogout, api } from '../api.js';
 
 export default function Layout() {
   const navigate = useNavigate();
+  const [profile, setProfile] = useState(null);
+
+  useEffect(() => {
+    api.get('/api/profile/').then(setProfile).catch(() => {});
+  }, []);
 
   const toggleTheme = () => {
     const next = document.documentElement.dataset.theme === 'dark' ? '' : 'dark';
@@ -22,8 +28,10 @@ export default function Layout() {
     { to: '/students', label: 'Ученики', icon: '👥' },
     { to: '/stats', label: 'Статистика', icon: '📊' },
     { to: '/availability', label: 'Мои окна', icon: '🕒' },
+    { to: '/team', label: 'Команда', icon: '🏫' },
     { to: '/settings', label: 'Настройки', icon: '⚙️' },
   ];
+  if (profile?.is_admin) nav.push({ to: '/admin', label: 'Админ', icon: '🛠️' });
 
   return (
     <div className="shell">

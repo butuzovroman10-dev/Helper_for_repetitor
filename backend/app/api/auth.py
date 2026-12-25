@@ -12,12 +12,13 @@ from app.utils.security import hash_password, verify_password, create_access_tok
 
 # httpOnly-cookie на 7 дней — токен недоступен JS (защита от XSS-угона)
 def _set_auth_cookie(response: Response, token: str):
+    from app.config import PUBLIC_BASE_URL
     response.set_cookie(
         COOKIE_NAME, token,
         max_age=7 * 24 * 3600,
         httponly=True,
         samesite="lax",
-        secure=False,  # включить True при HTTPS в проде
+        secure=PUBLIC_BASE_URL.startswith("https://"),  # в проде (HTTPS) — Secure
     )
 from app.services.google_auth import save_google_tokens
 from app.config import GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, PUBLIC_BASE_URL, BACKEND_PUBLIC_URL
@@ -27,8 +28,12 @@ router = APIRouter()
 # Регистрация локального пользователя
 @router.post("/register")
 def register(data: UserCreate, response: Response, db: Session = Depends(get_db)):
+    if not data.consent:
+        raise HTTPException(400, "Для регистрации необходимо согласие на обработку персональных данных")
+    if len(data.password) < 8:
+        raise HTTPException(400, "Пароль должен быть не короче 8 символов")
     if db.query(User).filter(User.email == data.email).first():
-        raise HTTPException(400, "Email already registered")
+        raise HTTPException(400, "Этот email уже зарегистрирован")
     user = User(
         email=data.email,
         password_hash=hash_password(data.password),
@@ -48,7 +53,7 @@ def register(data: UserCreate, response: Response, db: Session = Depends(get_db)
 def login(data: UserLogin, response: Response, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == data.email).first()
     if not user or not user.password_hash or not verify_password(data.password, user.password_hash):
-        raise HTTPException(401, "Invalid credentials")
+        raise HTTPException(401, "Неверный email или пароль")
     token = create_access_token(str(user.id))
     _set_auth_cookie(response, token)
     return {"access_token": token}
@@ -60,8 +65,18 @@ def logout(response: Response):
     return {"status": "ok"}
 
 # Google OAuth
-@router.get("/google/url")
-def google_auth_url():
+GOOGLE_SCOPES = [
+    "https://www.googleapis.com/auth/calendar",
+    "https://www.googleapis.com/auth/spreadsheets",
+    "openid", "email", "profile",
+]
+
+
+def _google_flow() -> Flow:
+    if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET \
+            or GOOGLE_CLIENT_ID.startswith("your_"):
+        raise HTTPException(503, "Вход через Google не настроен на сервере. "
+                                 "Войдите по email и паролю.")
     flow = Flow.from_client_config(
         {
             "web": {
@@ -71,13 +86,15 @@ def google_auth_url():
                 "token_uri": "https://oauth2.googleapis.com/token",
             }
         },
-        scopes=[
-            "https://www.googleapis.com/auth/calendar",
-            "https://www.googleapis.com/auth/spreadsheets",
-            "openid", "email", "profile"
-        ]
+        scopes=GOOGLE_SCOPES,
     )
     flow.redirect_uri = f"{BACKEND_PUBLIC_URL}/auth/google/callback"
+    return flow
+
+
+@router.get("/google/url")
+def google_auth_url():
+    flow = _google_flow()
     authorization_url, state = flow.authorization_url(prompt="consent")
     return {"url": authorization_url}
 
@@ -91,31 +108,13 @@ def google_callback(code: str, db: Session = Depends(get_db)):
     4. Генерирует JWT.
     5. Перенаправляет на фронтенд с JWT в параметре.
     """
-    # Настройки клиента Google
-    client_config = {
-        "web": {
-            "client_id": GOOGLE_CLIENT_ID,
-            "client_secret": GOOGLE_CLIENT_SECRET,
-            "auth_uri": "https://accounts.google.com/o/oauth2/auth",
-            "token_uri": "https://oauth2.googleapis.com/token",
-        }
-    }
-    
     try:
         # 1. Обмен кода на токены
-        flow = Flow.from_client_config(
-            client_config,
-            scopes=[
-                "https://www.googleapis.com/auth/calendar",
-                "https://www.googleapis.com/auth/spreadsheets",
-                "openid",
-                "https://www.googleapis.com/auth/userinfo.email",
-                "https://www.googleapis.com/auth/userinfo.profile",
-            ],
-            redirect_uri=f"{BACKEND_PUBLIC_URL}/auth/google/callback"  # должен совпадать с зарегистрированным в Google Cloud Console
-        )
+        flow = _google_flow()
         flow.fetch_token(code=code)
         credentials = flow.credentials
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Ошибка получения токена: {str(e)}")
 
@@ -136,12 +135,18 @@ def google_callback(code: str, db: Session = Depends(get_db)):
     # 3. Поиск или создание пользователя
     user = db.query(User).filter(User.google_id == google_id).first()
     if not user:
-        # Пользователь с таким google_id не найден, создаём нового
+        # Если email уже зарегистрирован с паролем — привязываем Google к нему,
+        # а не создаём дубликат (иначе упирались бы в unique email).
+        user = db.query(User).filter(User.email == email).first()
+        if user:
+            user.google_id = google_id
+            db.commit()
+    if not user:
         user = User(
             email=email,
             google_id=google_id,
-            first_name=first_name,
-            last_name=last_name,
+            first_name=first_name or "Репетитор",
+            last_name=last_name or "",
             is_organizer=False,  # по умолчанию; можно позже изменить
         )
         db.add(user)

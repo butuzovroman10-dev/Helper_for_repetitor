@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import Column, String, Boolean, DateTime, Text, Integer
+from sqlalchemy import Column, String, Boolean, DateTime, Text, Integer, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 from app.database import Base
 
@@ -12,6 +12,12 @@ class User(Base):
     first_name = Column(String, nullable=False)
     last_name = Column(String, nullable=False)
     is_organizer = Column(Boolean, default=False)
+    # Мультипреподаватель: преподаватель привязан к организатору (руководителю)
+    organizer_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    org_invite_code = Column(String, nullable=True)  # код-приглашение организатора
+    # Админ-панель и модерация
+    is_admin = Column(Boolean, default=False)
+    is_blocked = Column(Boolean, default=False)
     access_token = Column(Text, nullable=True)      # encrypted
     refresh_token = Column(Text, nullable=True)     # encrypted
     token_expiry = Column(DateTime, nullable=True)
